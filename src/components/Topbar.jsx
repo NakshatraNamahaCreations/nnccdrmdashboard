@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Menu, Search, Bell, Plus, ChevronDown, Sun, Moon, Settings, RotateCcw, LogOut, AlertTriangle, Clock, FileText, Users, Package } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/StoreContext'
+import { useAuth } from '../store/AuthContext'
 import { prefersDark } from '../theme/palettes'
 import { formatINR } from '../data/mockData'
 
@@ -9,6 +10,7 @@ export default function Topbar({ onMenu }) {
   const navigate = useNavigate()
   const { state, setSettings, reset } = useStore()
   const { theme, company } = state.settings
+  const { user, logout } = useAuth()
 
   const [menu, setMenu] = useState(null) // 'notif' | 'profile' | null
   const [query, setQuery] = useState('')
@@ -135,7 +137,7 @@ export default function Topbar({ onMenu }) {
             <div className="absolute right-0 top-12 z-40 w-56 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-pop">
               <div className="border-b border-slate-100 px-4 py-3">
                 <p className="text-sm font-bold text-slate-800">{company.name}</p>
-                <p className="text-xs text-slate-400">{company.email}</p>
+                <p className="text-xs text-slate-400">Signed in as {user?.email}</p>
               </div>
               <button onClick={() => go('/settings')} className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-50">
                 <Settings size={16} className="text-slate-400" /> Business Settings
@@ -143,7 +145,7 @@ export default function Topbar({ onMenu }) {
               <button onClick={() => { if (confirm('Reset all data to the sample set?')) { reset(); setMenu(null) } }} className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-50">
                 <RotateCcw size={16} className="text-slate-400" /> Reset sample data
               </button>
-              <button onClick={() => { setMenu(null); alert('Sign out — connect authentication to enable this.') }} className="flex w-full items-center gap-2.5 border-t border-slate-100 px-4 py-2.5 text-left text-sm text-rose-600 hover:bg-rose-50">
+              <button onClick={() => { setMenu(null); logout() }} className="flex w-full items-center gap-2.5 border-t border-slate-100 px-4 py-2.5 text-left text-sm text-rose-600 hover:bg-rose-50">
                 <LogOut size={16} /> Sign out
               </button>
             </div>

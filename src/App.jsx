@@ -20,8 +20,32 @@ import BankAccounts from './pages/BankAccounts'
 import Reports from './pages/Reports'
 import EwayBills from './pages/EwayBills'
 import Settings from './pages/Settings'
+import Login from './pages/Login'
+import { useAuth } from './store/AuthContext'
+import { StoreProvider } from './store/StoreContext'
+import { Loader2 } from 'lucide-react'
 
 export default function App() {
+  const { user, status } = useAuth()
+
+  if (status === 'checking') {
+    return (
+      <div className="grid min-h-screen place-items-center text-slate-400">
+        <Loader2 size={28} className="animate-spin" />
+      </div>
+    )
+  }
+  if (!user) return <Login />
+
+  // Data store mounts only after sign-in, so it loads with a valid token.
+  return (
+    <StoreProvider>
+      <Shell />
+    </StoreProvider>
+  )
+}
+
+function Shell() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
   return (
