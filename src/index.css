@@ -66,12 +66,19 @@ body,
   margin: 0;
 }
 
+html {
+  /* Always reserve the scrollbar gutter so content width never jumps
+     between pages that scroll and pages that don't. */
+  scrollbar-gutter: stable;
+}
+
 body {
   font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   background-color: rgb(var(--bg));
   color: rgb(var(--c-slate-900));
   transition: background-color 0.2s ease;
+  overflow-x: hidden; /* no horizontal growth / sideways scroll */
 }
 
 ::-webkit-scrollbar {

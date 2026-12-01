@@ -103,14 +103,6 @@ export default function Sidebar({ open }) {
           </div>
         ))}
       </nav>
-
-      {/* Footer status */}
-      <div className="border-t border-white/5 px-5 py-3.5">
-        <div className="flex items-center gap-2 text-[11px] text-slate-500">
-          <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px] shadow-emerald-400/60" />
-          Connected · Cloud synced
-        </div>
-      </div>
     </aside>
   )
 }
