@@ -1,13 +1,9 @@
-// Thin REST client for the NNC Sales backend (deployed on Vercel).
-// Override with VITE_API_URL in a .env file if you run a different backend.
+// Thin REST client for the NNC SalesCRM backend (salesnnccrm).
+// Override with VITE_API_URL in a .env / .env.local file to use a different backend.
 const BASE = import.meta.env.VITE_API_URL || 'https://salesnnccrm.vercel.app/api'
 const TOKEN_KEY = 'nnc_token'
 
-export const COLLECTION_NAMES = [
-  'parties', 'items', 'invoices', 'quotations', 'proformas', 'deliveryChallans',
-  'creditNotes', 'purchases', 'purchaseOrders', 'debitNotes', 'paymentsIn',
-  'paymentsOut', 'expenses', 'ewayBills', 'bankAccounts',
-]
+export const API_BASE = BASE
 
 // ---- Token storage ----
 export const tokenStore = {
@@ -60,20 +56,9 @@ export const api = {
   changePassword: (currentPassword, newPassword) =>
     request('/auth/change-password', { method: 'POST', body: JSON.stringify({ currentPassword, newPassword }) }),
 
-  // ---- Data ----
-  list: (name) => request(`/${name}`),
-  create: (name, item) => request(`/${name}`, { method: 'POST', body: JSON.stringify(item) }),
-  update: (name, id, patch) => request(`/${name}/${id}`, { method: 'PUT', body: JSON.stringify(patch) }),
-  remove: (name, id) => request(`/${name}/${id}`, { method: 'DELETE' }),
-  getSettings: () => request('/settings'),
-  saveSettings: (patch) => request('/settings', { method: 'PUT', body: JSON.stringify(patch) }),
-  reset: () => request('/admin/reset', { method: 'POST' }),
-
-  // Load every collection + settings in one shot (used on app start).
-  async bootstrap() {
-    const results = await Promise.all(COLLECTION_NAMES.map((n) => api.list(n)))
-    const collections = Object.fromEntries(COLLECTION_NAMES.map((n, i) => [n, results[i]]))
-    const settings = await api.getSettings()
-    return { collections, settings }
-  },
+  // ---- CRM data ----
+  // { collections: { parties: [...], items: [...], ... }, crm: { business, settings, ... } | null }
+  bootstrap: () => request('/crm/bootstrap'),
+  // { upserts: { coll: [docs] }, deletes: { coll: [ids] }, crm?: {...} }
+  sync: (payload) => request('/crm/sync', { method: 'POST', body: JSON.stringify(payload) }),
 }

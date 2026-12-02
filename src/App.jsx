@@ -1,84 +1,70 @@
-import { useState } from 'react'
-import { Routes, Route } from 'react-router-dom'
-import Sidebar from './components/Sidebar'
-import Topbar from './components/Topbar'
-import Dashboard from './pages/Dashboard'
-import Invoices from './pages/Invoices'
-import Quotations from './pages/Quotations'
-import Proforma from './pages/Proforma'
-import DeliveryChallan from './pages/DeliveryChallan'
-import CreditNotes from './pages/CreditNotes'
-import PaymentIn from './pages/PaymentIn'
-import Purchases from './pages/Purchases'
-import PurchaseOrders from './pages/PurchaseOrders'
-import DebitNotes from './pages/DebitNotes'
-import PaymentOut from './pages/PaymentOut'
-import Expenses from './pages/Expenses'
-import Parties from './pages/Parties'
-import Items from './pages/Items'
-import BankAccounts from './pages/BankAccounts'
-import Reports from './pages/Reports'
-import EwayBills from './pages/EwayBills'
-import Settings from './pages/Settings'
-import Login from './pages/Login'
+import Shell from './components/Layout'
+import { Btn, Empty, Logo } from './components/ui'
+import { useRouter } from './router'
 import { useAuth } from './store/AuthContext'
-import { StoreProvider } from './store/StoreContext'
-import { Loader2 } from 'lucide-react'
+import { DataProvider, useData } from './store/DataContext'
+import { DOCS, typeFromPage } from './lib/constants'
+import { API_BASE } from './api/client'
+import Login from './pages/Login'
+import Dashboard from './pages/Dashboard'
+import { PartiesList, PartyDetail, SharedLedger } from './pages/Parties'
+import { ItemsList, ItemDetail, Godown } from './pages/Items'
+import { VoucherList, VoucherEditor, VoucherView } from './pages/Vouchers'
+import { PaymentList, PaymentForm } from './pages/Payments'
+import { ReportsHome, ReportView } from './pages/Reports'
+import { CashBank, ExpensesList, ExpenseForm } from './pages/Money'
+import { EInvoicing, AutoBills, Staff, Activity, OnlineOrders, SmsMarketing } from './pages/Tools'
+import Pos from './pages/Pos'
+import { AccountSettings, BusinessSettings, InvoiceSettings, PrintSettings, UsersSettings, ReminderSettings, CaSettings, Pricing, Refer, Help } from './pages/Settings'
 
-export default function App() {
-  const { user, status } = useAuth()
+const PAGES = {
+  dashboard: Dashboard,
+  parties: PartiesList, 'party-detail': PartyDetail, 'shared-ledger': SharedLedger,
+  items: ItemsList, 'item-detail': ItemDetail, godown: Godown,
+  'voucher-edit': VoucherEditor, 'voucher-view': VoucherView,
+  'payment-in': PaymentList, 'payment-out': PaymentList, 'payment-in-new': PaymentForm, 'payment-out-new': PaymentForm,
+  reports: ReportsHome, 'reports-view': ReportView,
+  'cash-bank': CashBank, expenses: ExpensesList, 'expense-new': ExpenseForm,
+  'e-invoicing': EInvoicing, 'automated-bills': AutoBills, staff: Staff, 'staff-activity': Activity,
+  'online-orders': OnlineOrders, 'sms-marketing': SmsMarketing, pos: Pos,
+  'settings-account': AccountSettings, 'settings-business': BusinessSettings, 'settings-invoice': InvoiceSettings,
+  'settings-print': PrintSettings, 'settings-users': UsersSettings, 'settings-reminders': ReminderSettings,
+  'settings-ca': CaSettings, 'settings-pricing': Pricing, 'settings-refer': Refer, 'settings-help': Help,
+}
+const FULL_SCREEN = new Set(['voucher-edit', 'pos'])
 
-  if (status === 'checking') {
+function Splash({ children }) {
+  return <div className="splash"><Logo />{children}</div>
+}
+
+function Routes() {
+  const { route } = useRouter()
+  const { status, error, reload, goOffline } = useData()
+  const { logout } = useAuth()
+  if (status === 'loading') return <Splash><p className="muted">Loading your business data…</p></Splash>
+  if (status === 'error') {
     return (
-      <div className="grid min-h-screen place-items-center text-slate-400">
-        <Loader2 size={28} className="animate-spin" />
-      </div>
+      <Splash>
+        <Empty icon="alert" title="Couldn't load data from the server" text={`${error} (${API_BASE})`}
+          action={<div className="row gap"><Btn onClick={reload}>Retry</Btn><Btn variant="outline" onClick={goOffline}>Open offline demo</Btn><Btn variant="ghost" onClick={logout}>Sign out</Btn></div>} />
+      </Splash>
     )
   }
-  if (!user) return <Login />
-
-  // Data store mounts only after sign-in, so it loads with a valid token.
+  const Page = PAGES[route.page] || (DOCS[typeFromPage(route.page)] ? VoucherList : Dashboard)
   return (
-    <StoreProvider>
-      <Shell />
-    </StoreProvider>
+    <Shell bare={FULL_SCREEN.has(route.page)}>
+      <Page key={`${route.page}:${JSON.stringify(route.params)}`} />
+    </Shell>
   )
 }
 
-function Shell() {
-  const [sidebarOpen, setSidebarOpen] = useState(false)
-
+export default function App() {
+  const { user, status } = useAuth()
+  if (status === 'checking') return <Splash><p className="muted">Signing you in…</p></Splash>
+  if (!user) return <Login />
   return (
-    <div className="min-h-screen">
-      <Sidebar open={sidebarOpen} />
-
-      {sidebarOpen && <div className="overlay fixed inset-0 z-20 lg:hidden" onClick={() => setSidebarOpen(false)} />}
-
-      <div className="lg:pl-64">
-        <Topbar onMenu={() => setSidebarOpen((v) => !v)} />
-        <main className="mx-auto max-w-[1400px] px-4 py-6 lg:px-8">
-          <Routes>
-            <Route path="/" element={<Dashboard />} />
-            <Route path="/invoices" element={<Invoices />} />
-            <Route path="/quotations" element={<Quotations />} />
-            <Route path="/proforma" element={<Proforma />} />
-            <Route path="/delivery-challan" element={<DeliveryChallan />} />
-            <Route path="/credit-notes" element={<CreditNotes />} />
-            <Route path="/payment-in" element={<PaymentIn />} />
-            <Route path="/purchases" element={<Purchases />} />
-            <Route path="/purchase-orders" element={<PurchaseOrders />} />
-            <Route path="/debit-notes" element={<DebitNotes />} />
-            <Route path="/payment-out" element={<PaymentOut />} />
-            <Route path="/expenses" element={<Expenses />} />
-            <Route path="/parties" element={<Parties />} />
-            <Route path="/items" element={<Items />} />
-            <Route path="/bank" element={<BankAccounts />} />
-            <Route path="/reports" element={<Reports />} />
-            <Route path="/eway-bills" element={<EwayBills />} />
-            <Route path="/settings" element={<Settings />} />
-          </Routes>
-        </main>
-      </div>
-    </div>
+    <DataProvider>
+      <Routes />
+    </DataProvider>
   )
 }

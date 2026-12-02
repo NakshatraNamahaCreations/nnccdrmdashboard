@@ -1,180 +1,295 @@
-import { Search, X } from 'lucide-react'
+// Shared UI building blocks.
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import Icon from './Icon'
+import { today, addDays } from '../lib/format'
 
-/* ---------------------------------- Page ---------------------------------- */
-export function PageHeader({ title, subtitle, actions }) {
+export function Btn({ variant = 'primary', icon, children, className = '', ...rest }) {
   return (
-    <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
-      </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
-    </div>
-  )
-}
-
-/* ---------------------------------- Card ---------------------------------- */
-export function Card({ title, actions, children, className = '', bodyClass = '' }) {
-  return (
-    <div className={`card ${className}`}>
-      {(title || actions) && (
-        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-          <h3 className="text-sm font-bold text-slate-800">{title}</h3>
-          {actions}
-        </div>
-      )}
-      <div className={bodyClass || 'p-5'}>{children}</div>
-    </div>
-  )
-}
-
-/* -------------------------------- StatCard -------------------------------- */
-export function StatCard({ label, value, change, icon: Icon, tone = 'brand' }) {
-  const tones = {
-    brand: 'bg-brand-50 text-brand-600',
-    green: 'bg-emerald-50 text-emerald-600',
-    red: 'bg-rose-50 text-rose-600',
-    amber: 'bg-amber-50 text-amber-600',
-    violet: 'bg-violet-50 text-violet-600',
-  }
-  const up = change >= 0
-  return (
-    <div className="card p-5">
-      <div className="flex items-start justify-between">
-        <div>
-          <p className="text-sm font-medium text-slate-500">{label}</p>
-          <p className="mt-2 text-2xl font-bold tracking-tight text-slate-900">{value}</p>
-        </div>
-        {Icon && (
-          <span className={`grid h-11 w-11 place-items-center rounded-xl ${tones[tone]}`}>
-            <Icon size={20} />
-          </span>
-        )}
-      </div>
-      {change !== undefined && (
-        <p className="mt-3 text-xs font-medium">
-          <span className={up ? 'text-emerald-600' : 'text-rose-600'}>
-            {up ? '▲' : '▼'} {Math.abs(change)}%
-          </span>
-          <span className="ml-1 text-slate-400">vs last month</span>
-        </p>
-      )}
-    </div>
-  )
-}
-
-/* --------------------------------- Badge ---------------------------------- */
-export function Badge({ children, tone = 'slate' }) {
-  const tones = {
-    green: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
-    red: 'bg-rose-50 text-rose-700 ring-rose-600/20',
-    amber: 'bg-amber-50 text-amber-700 ring-amber-600/20',
-    blue: 'bg-blue-50 text-blue-700 ring-blue-600/20',
-    slate: 'bg-slate-100 text-slate-600 ring-slate-500/20',
-    brand: 'bg-brand-50 text-brand-700 ring-brand-600/20',
-  }
-  return (
-    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${tones[tone] || tones.slate}`}>
+    <button type="button" className={`btn btn-${variant} ${className}`} {...rest}>
+      {icon && <Icon name={icon} size={16} />}
       {children}
-    </span>
+    </button>
   )
 }
 
-/* ------------------------------ SearchInput ------------------------------- */
-export function SearchInput({ value, onChange, placeholder = 'Search…' }) {
-  return (
-    <div className="relative">
-      <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-      <input
-        className="input pl-9"
-        placeholder={placeholder}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      />
-    </div>
-  )
-}
+export const IconBtn = ({ icon, label, className = '', ...rest }) => (
+  <button type="button" className={`icon-btn ${className}`} aria-label={label} title={label} {...rest}>
+    <Icon name={icon} />
+  </button>
+)
 
-/* --------------------------------- Table ---------------------------------- */
-export function Table({ columns, children }) {
+export function Modal({ title, onClose, children, footer, width = 640 }) {
+  useEffect(() => {
+    const on = (e) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', on)
+    return () => window.removeEventListener('keydown', on)
+  }, [onClose])
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left text-sm">
-        <thead>
-          <tr className="border-b border-slate-100 text-xs uppercase tracking-wide text-slate-400">
-            {columns.map((c, i) => (
-              <th
-                key={i}
-                className={`px-5 py-3 font-semibold ${c.align === 'right' ? 'text-right' : ''}`}
-              >
-                {c.label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-50">{children}</tbody>
-      </table>
-    </div>
-  )
-}
-
-export function EmptyRow({ colSpan, message = 'No records found.' }) {
-  return (
-    <tr>
-      <td colSpan={colSpan} className="px-5 py-12 text-center text-sm text-slate-400">
-        {message}
-      </td>
-    </tr>
-  )
-}
-
-/* --------------------------------- Modal ---------------------------------- */
-export function Modal({ open, onClose, title, children, footer, size = 'md' }) {
-  if (!open) return null
-  const sizes = { sm: 'max-w-md', md: 'max-w-lg', lg: 'max-w-3xl', xl: 'max-w-5xl' }
-  return (
-    <div className="overlay fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4 backdrop-blur-sm animate-fade-in">
-      <div className={`surface mt-10 w-full ${sizes[size]} rounded-2xl shadow-pop animate-scale-in`}>
-        <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
-          <h3 className="text-base font-bold text-slate-900">{title}</h3>
-          <button onClick={onClose} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600">
-            <X size={18} />
-          </button>
+    <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal" style={{ maxWidth: width }} role="dialog" aria-label={title}>
+        <div className="modal-head">
+          <h3>{title}</h3>
+          <IconBtn icon="x" label="Close" onClick={onClose} />
         </div>
-        <div className="max-h-[70vh] overflow-y-auto px-6 py-5">{children}</div>
-        {footer && <div className="flex justify-end gap-2 border-t border-slate-100 px-6 py-4">{footer}</div>}
+        <div className="modal-body">{children}</div>
+        {footer && <div className="modal-foot">{footer}</div>}
       </div>
     </div>
   )
 }
 
-/* --------------------------------- Field ---------------------------------- */
-export function Field({ label, children, className = '' }) {
+export function Confirm({ title, text, danger, okLabel = 'Confirm', onOk, onClose }) {
   return (
-    <div className={className}>
-      <label className="label">{label}</label>
-      {children}
-    </div>
+    <Modal title={title} onClose={onClose} width={420} footer={<>
+      <Btn variant="ghost" onClick={onClose}>Cancel</Btn>
+      <Btn variant={danger ? 'danger' : 'primary'} onClick={() => { onOk(); onClose() }}>{okLabel}</Btn>
+    </>}>
+      <p className="muted">{text}</p>
+    </Modal>
   )
 }
 
-/* --------------------------------- Tabs ----------------------------------- */
-export function Tabs({ tabs, active, onChange }) {
+export function Field({ label, required, children, hint, className = '' }) {
   return (
-    <div className="flex gap-1 border-b border-slate-200">
+    <label className={`field ${className}`}>
+      {label && <span className="field-label">{label}{required && <b className="req">*</b>}</span>}
+      {children}
+      {hint && <span className="field-hint">{hint}</span>}
+    </label>
+  )
+}
+
+export const Toggle = ({ checked, onChange, label }) => (
+  <label className="toggle">
+    <input type="checkbox" checked={!!checked} onChange={(e) => onChange(e.target.checked)} />
+    <span className="toggle-track"><span className="toggle-thumb" /></span>
+    {label && <span>{label}</span>}
+  </label>
+)
+
+export function Tabs({ tabs, value, onChange, className = '' }) {
+  return (
+    <div className={`tabs ${className}`} role="tablist">
       {tabs.map((t) => (
-        <button
-          key={t}
-          onClick={() => onChange(t)}
-          className={`-mb-px border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
-            active === t
-              ? 'border-brand-600 text-brand-700'
-              : 'border-transparent text-slate-500 hover:text-slate-700'
-          }`}
-        >
-          {t}
+        <button key={t.key} type="button" role="tab" aria-selected={value === t.key} className={`tab ${value === t.key ? 'active' : ''}`} onClick={() => onChange(t.key)}>
+          {t.icon && <Icon name={t.icon} size={16} />}
+          {t.label}
+          {t.badge != null && <span className="tab-badge">{t.badge}</span>}
         </button>
       ))}
     </div>
   )
+}
+
+export function Stat({ label, value, tone = 'neutral', icon, active, onClick, sub }) {
+  return (
+    <button type="button" className={`stat stat-${tone} ${active ? 'active' : ''}`} onClick={onClick} disabled={!onClick}>
+      <span className="stat-label">{icon && <Icon name={icon} size={15} />}{label}</span>
+      <span className="stat-value">{value}</span>
+      {sub && <span className="stat-sub">{sub}</span>}
+    </button>
+  )
+}
+
+const TONES = { paid: 'ok', partial: 'warn', unpaid: 'bad', cancelled: 'mute', open: 'warn', closed: 'ok', none: 'mute', active: 'ok' }
+export const Badge = ({ status, children }) => <span className={`badge badge-${TONES[status] || status || 'mute'}`}>{children}</span>
+
+export function Empty({ icon = 'file', title = 'No transactions matching the current filter', text, action }) {
+  return (
+    <div className="empty">
+      <span className="empty-ic"><Icon name={icon} size={30} stroke={1.4} /></span>
+      <p className="empty-title">{title}</p>
+      {text && <p className="muted">{text}</p>}
+      {action}
+    </div>
+  )
+}
+
+// Dropdown menu. Rendered with position:fixed so it is never clipped by a scrolling
+// table or hidden behind another stacking layer (e.g. the sticky sidebar).
+export function Menu({ trigger, items, align = 'right' }) {
+  const [pos, setPos] = useState(null)
+  const ref = useRef(null)
+  const menuRef = useRef(null)
+  const open = !!pos
+
+  const place = () => {
+    const r = ref.current?.getBoundingClientRect()
+    if (!r) return
+    const vw = window.innerWidth
+    const vh = window.innerHeight
+    const below = vh - r.bottom - 12
+    const above = r.top - 12
+    const up = below < 240 && above > below
+    const maxHeight = Math.max(160, Math.min(420, up ? above : below))
+    const style = { position: 'fixed', maxHeight, minWidth: Math.max(220, r.width) }
+    if (up) style.bottom = vh - r.top + 6
+    else style.top = r.bottom + 6
+    if (align === 'left') style.left = Math.min(r.left, vw - 240)
+    else style.right = Math.max(8, vw - r.right)
+    setPos(style)
+  }
+
+  useEffect(() => {
+    if (!open) return
+    const close = (e) => {
+      if (ref.current?.contains(e.target) || menuRef.current?.contains(e.target)) return
+      setPos(null)
+    }
+    const shut = (e) => { if (!menuRef.current?.contains(e.target)) setPos(null) }
+    const esc = (e) => e.key === 'Escape' && setPos(null)
+    document.addEventListener('mousedown', close)
+    window.addEventListener('scroll', shut, true)
+    window.addEventListener('resize', shut)
+    window.addEventListener('keydown', esc)
+    return () => {
+      document.removeEventListener('mousedown', close)
+      window.removeEventListener('scroll', shut, true)
+      window.removeEventListener('resize', shut)
+      window.removeEventListener('keydown', esc)
+    }
+  }, [open])
+
+  return (
+    <div className="menu-wrap" ref={ref}>
+      <span className="menu-trigger" onClick={(e) => { e.stopPropagation(); open ? setPos(null) : place() }}>{trigger}</span>
+      {open && (
+        <div className="menu menu-floating" role="menu" ref={menuRef} style={pos} onMouseDown={(e) => e.stopPropagation()}>
+          {items.filter(Boolean).map((it, i) => it === '-' ? <hr key={i} /> : (
+            <button key={it.label} type="button" role="menuitem" disabled={it.disabled} className={`menu-item ${it.danger ? 'danger' : ''}`}
+              onClick={(e) => { e.stopPropagation(); setPos(null); it.onClick?.() }}>
+              {it.icon && <Icon name={it.icon} size={15} />}
+              {it.label}
+              {it.tag && <span className="tag-new">{it.tag}</span>}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+export const RowMenu = ({ items }) => (
+  <Menu trigger={<button type="button" className="icon-btn sm" aria-label="Row actions"><Icon name="more" /></button>} items={items} />
+)
+
+export const RANGES = [
+  { key: 'today', label: 'Today', from: () => today(), to: () => today() },
+  { key: 'yesterday', label: 'Yesterday', from: () => addDays(today(), -1), to: () => addDays(today(), -1) },
+  { key: 'week', label: 'Last 7 Days', from: () => addDays(today(), -6), to: () => today() },
+  { key: 'month', label: 'Last 30 Days', from: () => addDays(today(), -29), to: () => today() },
+  { key: 'quarter', label: 'Last 90 Days', from: () => addDays(today(), -89), to: () => today() },
+  { key: 'year', label: 'Last 365 Days', from: () => addDays(today(), -364), to: () => today() },
+  { key: 'all', label: 'All Time', from: () => null, to: () => null },
+]
+export const makeRange = (key) => {
+  const r = RANGES.find((x) => x.key === key) || RANGES[5]
+  return { key: r.key, from: r.from(), to: r.to() }
+}
+
+export function DateRange({ value, onChange }) {
+  return (
+    <div className="select-wrap with-icon">
+      <Icon name="calendar" size={15} />
+      <select className="input" value={value.key} onChange={(e) => onChange(makeRange(e.target.value))} aria-label="Date range">
+        {RANGES.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
+      </select>
+    </div>
+  )
+}
+
+export function Search({ value, onChange, placeholder = 'Search', autoFocus }) {
+  return (
+    <div className="search">
+      <Icon name="search" size={16} />
+      <input className="input" value={value} placeholder={placeholder} autoFocus={autoFocus} onChange={(e) => onChange(e.target.value)} />
+    </div>
+  )
+}
+
+export function SortTh({ label, k, sort, setSort, className = '' }) {
+  const on = sort.k === k
+  return (
+    <th className={`sortable ${className}`} onClick={() => setSort({ k, dir: on && sort.dir === 'asc' ? 'desc' : 'asc' })}>
+      {label} <span className="sort-ic">{on ? (sort.dir === 'asc' ? '▲' : '▼') : '⇅'}</span>
+    </th>
+  )
+}
+
+const ToastContext = createContext(() => {})
+export function ToastProvider({ children }) {
+  const [list, setList] = useState([])
+  const push = (msg, tone = 'ok') => {
+    const id = Math.random()
+    setList((l) => [...l, { id, msg, tone }])
+    setTimeout(() => setList((l) => l.filter((t) => t.id !== id)), 2800)
+  }
+  return (
+    <ToastContext.Provider value={push}>
+      {children}
+      <div className="toasts" aria-live="polite">
+        {list.map((t) => <div key={t.id} className={`toast toast-${t.tone}`}>{t.msg}</div>)}
+      </div>
+    </ToastContext.Provider>
+  )
+}
+export const useToast = () => useContext(ToastContext)
+
+export function PageHead({ title, children, back, sub }) {
+  return (
+    <header className="page-head">
+      <div className="page-title">
+        {back && <IconBtn icon="arrowLeft" label="Back" onClick={back} />}
+        <div>
+          <h1>{title}</h1>
+          {sub && <p className="muted small">{sub}</p>}
+        </div>
+      </div>
+      <div className="page-actions">{children}</div>
+    </header>
+  )
+}
+
+export function Select({ value, onChange, options, placeholder, ...rest }) {
+  return (
+    <div className="select-wrap">
+      <select className="input" value={value ?? ''} onChange={(e) => onChange(e.target.value)} {...rest}>
+        {placeholder && <option value="">{placeholder}</option>}
+        {options.map((o) => typeof o === 'string'
+          ? <option key={o} value={o}>{o}</option>
+          : <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+    </div>
+  )
+}
+
+export function Segmented({ options, value, onChange }) {
+  return (
+    <div className="segmented">
+      {options.map((o) => <button key={o.value} type="button" className={value === o.value ? 'on' : ''} onClick={() => onChange(o.value)}>{o.label}</button>)}
+    </div>
+  )
+}
+
+export const Logo = ({ size = 32 }) => (
+  <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
+    <defs>
+      <linearGradient id="nnc-g" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#4f46e5" />
+        <stop offset="1" stopColor="#7c3aed" />
+      </linearGradient>
+    </defs>
+    <rect width="32" height="32" rx="9" fill="url(#nnc-g)" />
+    <path d="M9 23V9l14 14V9" stroke="#fff" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    <circle cx="23" cy="9" r="2.2" fill="#fbbf24" />
+  </svg>
+)
+
+export async function copyText(text, toast, okMsg = 'Copied') {
+  try {
+    await navigator.clipboard.writeText(text)
+    toast(okMsg)
+  } catch {
+    toast(text, 'info')
+  }
 }
